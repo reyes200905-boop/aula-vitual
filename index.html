@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Aula Virtual</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1F2D4D">
+<style>
+:root{--bg:#f3f5fa;--card:#fff;--tx:#1D1D1B;--mu:#5d6882;--bd:#dde3ef;--navy:#1F2D4D;--ac:#4D6FB5;--ac2:#e8eefa;--lk:#3a5a9c;--gold:#EDBE48;--ok:#2b8a3e;--okbg:#e6f6ea;--er:#c92a2a;--erbg:#fff0f0;color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--bg:#121828;--card:#1b2540;--tx:#eef1f8;--mu:#a3adc6;--bd:#2b3858;--ac2:#27355c;--lk:#9db6ea;--navy:#0e1424;--ok:#69db7c;--okbg:#1f3326;--er:#ff8787;--erbg:#3a2226}}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:var(--bg);color:var(--tx);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.top{background:var(--navy);color:#fff;border-bottom:4px solid var(--gold)}
+.top .in{max-width:760px;margin:0 auto;padding:14px 16px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:8px}
+.top h1{color:#fff}.sch{color:var(--gold);font-size:13px;font-weight:600}
+.top .badge{background:var(--gold);color:#1F2D4D}
+.wrap{width:100%;max-width:760px;margin:0 auto;padding:16px;flex:1;display:flex;flex-direction:column}
+#app{flex:1;display:flex;flex-direction:column}
+#app.center{justify-content:center}
+#app.center>*{width:100%;max-width:460px;margin-left:auto;margin-right:auto}
+h1{font-size:22px;margin:0}h2{font-size:17px;margin:0 0 6px}
+.badge{font-size:12px;padding:3px 10px;border-radius:99px;background:var(--ac2);color:var(--lk);font-weight:700}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px 16px;margin-bottom:12px}
+.mu{color:var(--mu);font-size:14px}
+input,textarea{width:100%;padding:9px 11px;margin:4px 0 10px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font:inherit}
+input:focus,textarea:focus{outline:2px solid var(--gold);border-color:var(--gold)}
+textarea{min-height:90px;resize:vertical}
+label{font-size:14px;font-weight:600}
+button{font:inherit;border:0;border-radius:8px;padding:8px 14px;background:var(--ac);color:#fff;cursor:pointer;font-weight:600}
+button.sec{background:var(--ac2);color:var(--lk)}button.del{background:transparent;color:var(--er);padding:4px 8px}
+button:disabled{opacity:.6;cursor:wait}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sub{border-top:1px solid var(--bd);margin-top:10px;padding-top:10px}
+.pre{white-space:pre-wrap;word-break:break-word}
+.ok{background:var(--okbg);color:var(--ok);padding:2px 8px;border-radius:6px;font-size:13px;font-weight:600}
+.empty{text-align:center;color:var(--mu);padding:28px 0}
+.landing{text-align:center;padding:28px 16px}
+.roles{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+@media (max-width:520px){.roles{grid-template-columns:1fr}}
+button.role{display:flex;flex-direction:column;align-items:center;gap:6px;padding:22px 12px;background:var(--bg);color:var(--tx);border:2px solid var(--bd);border-radius:14px}
+button.role:hover{border-color:var(--gold);background:var(--ac2)}
+.em{font-size:42px;line-height:1}.back{margin-bottom:12px}
+.tabs{display:flex;gap:6px;margin-bottom:14px}
+button.tab{flex:1;background:var(--bg);color:var(--mu);border:1px solid var(--bd)}
+button.tab.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+.err{background:var(--erbg);color:var(--er);padding:8px 12px;border-radius:8px;font-size:14px;margin-bottom:10px}
+.err:empty{display:none}
+a{color:var(--lk)}
+</style>
+</head>
+<body>
+<div class="top"><div class="in"><div><h1>📚 Aula Virtual</h1><div class="sch">U.E. Dr. José María Velasco Ibarra</div></div><span class="badge" id="role">Cargando…</span></div></div>
+<div class="wrap">
+<div id="app"><div class="empty">Cargando aula…</div></div>
+</div>
+<script type="module">
+let initializeApp,getAuth,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,getFirestore,doc,getDoc,setDoc,updateDoc,deleteDoc,collection,query,where,onSnapshot;
+
+/* ====== PASO 1: pega aquí la configuración de tu proyecto Firebase ====== */
+const firebaseConfig = {
+  apiKey: "AIzaSyDR6zWA1J6ZMGGjDsT6NXRZggUWw60pesk",
+  authDomain: "aula-virtual-colegio-a1cef.firebaseapp.com",
+  projectId: "aula-virtual-colegio-a1cef",
+  storageBucket: "aula-virtual-colegio-a1cef.firebasestorage.app",
+  messagingSenderId: "864189829277",
+  appId: "1:864189829277:web:23d2c602945f8c4ccc4474"
+};
+/* ======================================================================= */
+
+const app=document.getElementById('app'),roleEl=document.getElementById('role');
+function el(t,o,kids){var e=document.createElement(t);o=o||{};for(var k in o){if(k==='text')e.textContent=o[k];else if(k==='on')e.addEventListener(o.on[0],o.on[1]);else if(k==='cls')e.className=o[k];else e.setAttribute(k,o[k]);}(kids||[]).forEach(function(c){if(c)e.appendChild(c)});return e}
+if(firebaseConfig.apiKey.startsWith('PEGA')){
+  roleEl.textContent='Falta configurar';
+  app.replaceChildren(el('div',{cls:'card'},[el('h2',{text:'Falta pegar la configuración de Firebase'}),el('p',{cls:'mu',text:'Abre index.html y reemplaza los valores PEGA_AQUI por los de tu proyecto (Paso 1 de las instrucciones).'})]));
+  throw new Error('Firebase sin configurar');
+}
+function fatal(title,txt){roleEl.textContent='Error';app.replaceChildren(el('div',{cls:'card'},[el('h2',{text:title}),el('p',{cls:'mu',text:txt})]));throw new Error(title)}
+if(location.protocol==='file:')fatal('Ábrela desde un servidor, no con doble clic','Firebase no funciona con archivos abiertos desde el computador (file://). Publícala en Firebase Hosting (Paso 8) o ábrela con un servidor local.');
+try{
+  const V='https://www.gstatic.com/firebasejs/10.12.2/';
+  const A=await import(V+'firebase-app.js'),B=await import(V+'firebase-auth.js'),C=await import(V+'firebase-firestore.js');
+  ({initializeApp}=A);
+  ({getAuth,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut}=B);
+  ({getFirestore,doc,getDoc,setDoc,updateDoc,deleteDoc,collection,query,where,onSnapshot}=C);
+}catch(e){fatal('No se pudo cargar Firebase','Revisa tu internet y abre la página en un navegador normal (Chrome, Edge o Safari), no en la vista previa de Claude.')}
+const fb=initializeApp(firebaseConfig),auth=getAuth(fb),db=getFirestore(fb);
+
+var me=null,want=null,tab='login',notice='',booting=true,registering=false;
+var tasks=[],subs=[],unsubs=[],authList=[];
+const MAIL='@aula-virtual.app';
+function id(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+function safeUrl(u){return /^https:\/\//.test(u||'')?u:null}
+function cedulaOk(c){
+  if(!/^\d{10}$/.test(c))return false;
+  var p=parseInt(c.slice(0,2),10);if(!((p>=1&&p<=24)||p===30))return false;
+  if(parseInt(c[2],10)>5)return false;
+  var s=0;for(var i=0;i<9;i++){var v=parseInt(c[i],10)*(i%2===0?2:1);if(v>9)v-=9;s+=v}
+  return (10-(s%10))%10===parseInt(c[9],10);
+}
+function edad(f){var d=new Date(f+'T00:00:00'),t=new Date(),a=t.getFullYear()-d.getFullYear(),m=t.getMonth()-d.getMonth();if(m<0||(m===0&&t.getDate()<d.getDate()))a--;return a}
+function authMsg(e){
+  var c=e&&e.code||'';
+  if(c==='auth/email-already-in-use')return 'Esa cédula ya está registrada. Usa la pestaña «Ingresar».';
+  if(c==='auth/weak-password')return 'La contraseña es muy débil (mínimo 6 caracteres).';
+  if(c==='auth/network-request-failed')return 'Sin conexión a internet.';
+  if(c==='auth/too-many-requests')return 'Demasiados intentos. Espera unos minutos.';
+  if(c.indexOf('auth/')===0)return 'Cédula o contraseña incorrecta.';
+  return 'Ocurrió un error. Intenta de nuevo.';
+}
+
+/* ---------- sesión ---------- */
+function stopData(){unsubs.forEach(function(u){u()});unsubs=[];tasks=[];subs=[];authList=[]}
+function startData(){
+  stopData();
+  if(me.admin)unsubs.push(onSnapshot(collection(db,'authorized'),function(s){authList=s.docs.map(function(d){return Object.assign({id:d.id},d.data())}).sort(function(a,b){return a.id<b.id?-1:1});render()},function(){}));
+  unsubs.push(onSnapshot(collection(db,'tasks'),function(s){tasks=s.docs.map(function(d){return Object.assign({id:d.id},d.data())}).sort(function(a,b){return (b.created||0)-(a.created||0)});render()},function(){}));
+  var field=me.role==='teacher'?'teacherId':'studentId';
+  unsubs.push(onSnapshot(query(collection(db,'submissions'),where(field,'==',me.uid)),function(s){subs=s.docs.map(function(d){return Object.assign({id:d.id},d.data())});render()},function(){}));
+}
+onAuthStateChanged(auth,async function(u){
+  if(registering)return;
+  if(!u){me=null;stopData();booting=false;render();return}
+  try{
+    var s=await getDoc(doc(db,'users',u.uid));
+    if(!s.exists()){await signOut(auth);return}
+    var p=s.data(),need={t:'teacher',s:'student'}[want];
+    if(need&&p.role!==need){notice='Esa cuenta es de '+(p.role==='teacher'?'profesor/a':'estudiante')+'. Elige el rol correcto.';await signOut(auth);return}
+    me=Object.assign({uid:u.uid},p);try{me.admin=(await getDoc(doc(db,'admins',u.uid))).exists()}catch(e){me.admin=false}want=want||(p.role==='teacher'?'t':'s');startData();
+  }catch(e){notice='No se pudo cargar tu perfil.';await signOut(auth);return}
+  booting=false;render();
+});
+
+/* ---------- pantallas ---------- */
+function render(){
+  var a=document.activeElement;if(a&&(a.tagName==='TEXTAREA'||a.tagName==='INPUT'))return;
+  if(booting)return;
+  app.className=me?'':'center';
+  if(!me){
+    if(!want){roleEl.textContent='Bienvenido/a';app.replaceChildren(landing());return}
+    roleEl.textContent=want==='t'?'👩‍🏫 Profesor/a':'🎒 Estudiante';
+    app.replaceChildren(backBtn('← Volver',function(){want=null;notice='';tab='login';render()}),want==='t'?authCard(true):authCard(false));return;
+  }
+  var isT=me.role==='teacher';
+  roleEl.textContent=isT?'👩‍🏫 Prof. '+me.name.split(' ')[0]:'🎒 '+me.name.split(' ')[0];
+  var kids=[backBtn('Cerrar sesión',function(){want=null;signOut(auth)})];
+  kids.push(el('div',{cls:'card'},[el('strong',{text:me.name}),el('div',{cls:'mu',text:isT?'Materia: '+me.subject:'Curso: '+me.course})]));
+  if(isT){
+    if(me.admin)kids.push(adminPanel());
+    kids.push(teacherForm());
+    var mine=tasks.filter(function(t){return t.teacherId===me.uid});
+    if(!mine.length)kids.push(el('div',{cls:'empty',text:'Aún no has publicado tareas.'}));
+    mine.forEach(function(t){kids.push(teacherTask(t))});
+  }else{
+    if(!tasks.length)kids.push(el('div',{cls:'empty',text:'Tus profesores todavía no han publicado tareas.'}));
+    tasks.forEach(function(t){kids.push(studentTask(t))});
+  }
+  app.replaceChildren.apply(app,kids);
+}
+function backBtn(txt,fn){return el('div',{},[el('button',{cls:'sec back',text:txt,on:['click',fn]})])}
+function landing(){
+  function opt(emoji,title,txt,fn){return el('button',{cls:'role',on:['click',fn]},[el('span',{cls:'em',text:emoji}),el('strong',{text:title}),el('span',{cls:'mu',text:txt})])}
+  return el('div',{cls:'card landing'},[el('h2',{text:'¿Cómo quieres entrar?'}),el('p',{cls:'mu',text:'Elige tu rol para continuar.'}),
+    el('div',{cls:'roles'},[
+      opt('👩‍🏫','Soy profesor/a','Ingresa o regístrate con tu código de invitación',function(){want='t';render()}),
+      opt('🎒','Soy estudiante','Mira tus tareas y entrégalas',function(){want='s';render()})
+    ])]);
+}
+function tabBtn(k,t){return el('button',{cls:'tab'+(tab===k?' on':''),text:t,on:['click',function(){tab=k;notice='';render()}]})}
+function authCard(teacher){
+  var kids=[el('div',{cls:'tabs'},[tabBtn('login','Ingresar'),tabBtn('reg','Registrarme')])];
+  var err=el('div',{cls:'err',text:notice});
+  var ced=el('input',{placeholder:'10 dígitos',inputmode:'numeric',maxlength:'10',autocomplete:'username'});
+  if(tab==='login'){
+    var pw=el('input',{type:'password',placeholder:'Tu contraseña',autocomplete:'current-password'});
+    var b=el('button',{text:'Entrar',on:['click',async function(){
+      err.textContent='';
+      if(!/^\d{10}$/.test(ced.value.trim())||!pw.value)return err.textContent='Escribe tu cédula (10 dígitos) y tu contraseña.';
+      b.disabled=true;
+      try{await signInWithEmailAndPassword(auth,ced.value.trim()+MAIL,pw.value);document.activeElement.blur()}
+      catch(e){err.textContent=authMsg(e);b.disabled=false}
+    }]});
+    kids.push(el('h2',{text:'Ingreso '+(teacher?'de profesores':'de estudiantes')}),el('label',{text:'Cédula'}),ced,el('label',{text:'Contraseña'}),pw,err,b);
+  }else{
+    var nm=el('input',{placeholder:'Nombres y apellidos',autocomplete:'name'}),
+        x1=el('input',{type:teacher?'date':'text',placeholder:teacher?'':'Ej: 8vo A'}),
+        x2=el('input',{placeholder:'Ej: Matemáticas'}),
+        inv=el('input',{placeholder:'Código que te dio la institución'}),
+        p1=el('input',{type:'password',placeholder:'Mínimo 6 caracteres',autocomplete:'new-password'}),
+        p2=el('input',{type:'password',placeholder:'Repite la contraseña',autocomplete:'new-password'});
+    kids.push(el('h2',{text:'Registro de '+(teacher?'profesor/a':'estudiante')}),el('label',{text:'Nombre completo'}),nm,el('label',{text:'Número de cédula'}),ced);
+    if(teacher)kids.push(el('label',{text:'Fecha de nacimiento'}),x1,el('label',{text:'Materia que dicta'}),x2,el('label',{text:'Código de invitación'}),inv);
+    else kids.push(el('label',{text:'Curso'}),x1);
+    kids.push(el('label',{text:'Contraseña'}),p1,el('label',{text:'Confirmar contraseña'}),p2,err);
+    var b2=el('button',{text:'Crear cuenta',on:['click',async function(){
+      var name=nm.value.trim().replace(/\s+/g,' '),c=ced.value.trim();
+      if(name.split(' ').length<2)return err.textContent='Escribe tu nombre completo (nombres y apellidos).';
+      if(!cedulaOk(c))return err.textContent='La cédula no es válida. Revisa que tenga 10 dígitos correctos.';
+      var data={name:name,cedula:c,role:teacher?'teacher':'student',created:Date.now()};
+      if(teacher){
+        if(!x1.value)return err.textContent='Ingresa tu fecha de nacimiento.';
+        var ed=edad(x1.value);
+        if(isNaN(ed)||ed<0||ed>100)return err.textContent='La fecha de nacimiento no es válida.';
+        if(ed<18)return err.textContent='Debes ser mayor de edad (18 años o más) para registrarte como profesor/a.';
+        if(x2.value.trim().length<2)return err.textContent='Escribe la materia que dictas.';
+        if(!inv.value.trim())return err.textContent='Escribe el código de invitación.';
+        data.birth=x1.value;data.subject=x2.value.trim();data.inviteCode=inv.value.trim();
+      }else{
+        if(x1.value.trim().length<1)return err.textContent='Escribe tu curso.';
+        data.course=x1.value.trim();
+      }
+      if(p1.value.length<6)return err.textContent='La contraseña debe tener al menos 6 caracteres.';
+      if(p1.value!==p2.value)return err.textContent='Las contraseñas no coinciden.';
+      err.textContent='';b2.disabled=true;registering=true;
+      try{
+        var cred=await createUserWithEmailAndPassword(auth,c+MAIL,p1.value);
+        try{await setDoc(doc(db,'users',cred.user.uid),data)}
+        catch(e){await cred.user.delete();registering=false;err.textContent=e.code==='permission-denied'?(teacher?'No se pudo registrar como profesor/a. Revisa el código de invitación y que tu cédula esté autorizada por el colegio.':'Esta cédula está reservada para profesores. Si eres profesor/a, regístrate desde la sección de profesores.'):'No se pudo completar el registro.';b2.disabled=false;return}
+        me=Object.assign({uid:cred.user.uid},data);registering=false;startData();document.activeElement.blur();render();
+      }catch(e){registering=false;err.textContent=authMsg(e);b2.disabled=false}
+    }]});
+    kids.push(b2);
+  }
+  return el('div',{cls:'card'},kids);
+}
+function adminPanel(){
+  var ce=el('input',{placeholder:'Cédula (10 dígitos)',inputmode:'numeric',maxlength:'10'}),nm=el('input',{placeholder:'Nombre del profesor/a'}),err=el('div',{cls:'err'});
+  var add=el('button',{text:'Autorizar profesor/a',on:['click',async function(){
+    var c=ce.value.trim(),n=nm.value.trim();err.textContent='';
+    if(!cedulaOk(c))return err.textContent='La cédula no es válida. Revisa los 10 dígitos.';
+    if(n.length<3)return err.textContent='Escribe el nombre del profesor/a.';
+    try{await setDoc(doc(db,'authorized',c),{name:n,added:Date.now()});ce.value=nm.value=''}catch(e){err.textContent='No se pudo guardar.'}
+  }]});
+  var kids=[el('h2',{text:'🔑 Profesores autorizados'}),el('p',{cls:'mu',text:'Solo las cédulas de esta lista pueden registrarse como profesor/a, además de escribir el código de invitación.'}),el('label',{text:'Cédula'}),ce,el('label',{text:'Nombre'}),nm,err,add];
+  if(!authList.length)kids.push(el('p',{cls:'mu',text:'Aún no hay profesores autorizados.'}));
+  authList.forEach(function(a){kids.push(el('div',{cls:'row sub',style:'justify-content:space-between'},[el('span',{text:a.id+' · '+(a.name||'')}),el('button',{cls:'del',text:'Quitar',on:['click',async function(){if(this.dataset.s!=='1'){this.dataset.s='1';this.textContent='¿Seguro?';return}try{await deleteDoc(doc(db,'authorized',a.id))}catch(e){}}]})]))});
+  return el('div',{cls:'card'},kids);
+}
+function teacherForm(){
+  var ti=el('input',{placeholder:'Ej: Ejercicios de fracciones'}),de=el('textarea',{placeholder:'Instrucciones de la tarea…'}),du=el('input',{type:'date'});
+  var btn=el('button',{text:'Publicar tarea',on:['click',async function(){
+    if(!ti.value.trim())return;
+    try{await setDoc(doc(db,'tasks',id()),{title:ti.value.trim(),desc:de.value.trim(),due:du.value,created:Date.now(),teacherId:me.uid,teacherName:me.name,subject:me.subject});ti.value=de.value=du.value=''}catch(e){alert('No se pudo publicar')}}]});
+  return el('div',{cls:'card'},[el('h2',{text:'Nueva tarea de '+me.subject}),el('label',{text:'Título'}),ti,el('label',{text:'Descripción'}),de,el('label',{text:'Fecha de entrega'}),du,btn]);
+}
+function head(t){return [el('h2',{text:t.title}),t.subject?el('div',{cls:'row'},[el('span',{cls:'badge',text:t.subject}),el('span',{cls:'mu',text:t.teacherName||''})]):null,t.due?el('div',{cls:'mu',text:'Entrega: '+t.due}):null,t.desc?el('p',{cls:'pre',text:t.desc}):null]}
+function teacherTask(t){
+  var mine=subs.filter(function(s){return s.taskId===t.id});
+  var kids=head(t);
+  kids.push(el('div',{cls:'row'},[el('span',{cls:'badge',text:mine.length+' entregas'}),el('button',{cls:'del',text:'Eliminar tarea',on:['click',async function(){if(this.dataset.s!=='1'){this.dataset.s='1';this.textContent='¿Seguro? Toca de nuevo';return}try{await deleteDoc(doc(db,'tasks',t.id))}catch(e){}}]})]));
+  mine.forEach(function(s){
+    var g=el('input',{placeholder:'Nota (ej: 9/10)',value:s.grade||''}),f=el('input',{placeholder:'Comentario para el estudiante',value:s.feedback||''});
+    var parts=[el('strong',{text:s.studentName||'Estudiante'}),el('span',{cls:'mu',text:s.course?'  ·  '+s.course:''}),el('p',{cls:'pre',text:s.answer||''})];
+    if(safeUrl(s.link))parts.push(el('a',{href:s.link,target:'_blank',rel:'noopener',text:'Ver enlace adjunto'}));
+    parts.push(g,f,el('button',{cls:'sec',text:'Guardar calificación',on:['click',async function(){try{await updateDoc(doc(db,'submissions',s.id),{grade:g.value,feedback:f.value});this.textContent='Guardado ✓'}catch(e){alert('Error al guardar')}}]}));
+    kids.push(el('div',{cls:'sub'},parts));
+  });
+  return el('div',{cls:'card'},kids);
+}
+function studentTask(t){
+  var sid=t.id+'_'+me.uid,mine=subs.filter(function(s){return s.id===sid})[0];
+  var kids=head(t);
+  var an=el('textarea',{placeholder:'Escribe aquí tu respuesta…'}),ln=el('input',{placeholder:'Enlace opcional (https://…) a tu archivo o documento'});
+  if(mine){an.value=mine.answer||'';ln.value=mine.link||''}
+  var parts=[];
+  if(mine)parts.push(el('div',{cls:'row'},[el('span',{cls:'ok',text:'✓ Entregada'}),mine.grade?el('span',{cls:'badge',text:'Nota: '+mine.grade}):null]));
+  if(mine&&mine.feedback)parts.push(el('p',{cls:'mu',text:'Comentario del profesor: '+mine.feedback}));
+  parts.push(el('label',{text:'Tu respuesta'}),an,ln,el('button',{text:mine?'Actualizar entrega':'Enviar tarea',on:['click',async function(){
+    if(!an.value.trim()&&!ln.value.trim())return;
+    var ref=doc(db,'submissions',sid);
+    try{
+      if(mine)await updateDoc(ref,{answer:an.value.trim(),link:ln.value.trim(),sent:Date.now()});
+      else await setDoc(ref,{taskId:t.id,teacherId:t.teacherId,studentId:me.uid,studentName:me.name,course:me.course||'',answer:an.value.trim(),link:ln.value.trim(),sent:Date.now(),grade:'',feedback:''});
+      document.activeElement.blur();render();
+    }catch(e){alert('No se pudo enviar')}}]}));
+  kids.push(el('div',{cls:'sub'},parts));
+  return el('div',{cls:'card'},kids);
+}
+</script>
+</body>
+</html>
